@@ -1,6 +1,19 @@
 @NotificationSystem.Api_HostAddress = http://localhost:5100
 
-GET {{NotificationSystem.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{NotificationSystem.Api_HostAddress}}/api/notifications
+Content-Type: application/json
+
+{
+  "channel": "Email",
+  "message": "Hello from email"
+}
 
 ###
+
+POST {{NotificationSystem.Api_HostAddress}}/api/notifications
+Content-Type: application/json
+
+{
+  "channel": "Sms",
+  "message": "Hello from SMS"
+}
