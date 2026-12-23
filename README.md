@@ -33,6 +33,10 @@ NotificationSystem/
     |-- Interfaces/
     |   |-- INotifier.cs
     |
+    |-- Models/
+    |   |-- NotificationChannel.cs
+    |   |-- NotificationRequest.cs
+    |
     |-- Services/
     |   |-- EmailNotifier.cs
     |   |-- SmsNotifier.cs
@@ -67,16 +71,14 @@ Each implementation provides its own version of the `Send()` method.
 High-level business logic depends on abstractions rather than concrete implementations.
 
 ### 5. Dependency Injection (DI)
-
-Used constructor injection to provide the required `INotifier` dependency to `NotificationService`.
+`NotificationService` receives all `INotifier` implementations through constructor injection and selects one by its channel.
 
 ### 6. DI Container
 
 Registered services in `Program.cs` using ASP.NET Core's built-in dependency injection container.
 
-### 7. Service Lifetimes
-
-The current implementation uses `AddSingleton()` to register the notification services.
+### 7. Service Logic
+`NotificationService` validates the request, trims the message, and dispatches it to the notifier for the requested channel.
 
 ### 8. ASP.NET Core Minimal APIs
 
@@ -117,43 +119,46 @@ builder.Services.AddSingleton<INotifier, SmsNotifier>();
 builder.Services.AddSingleton<NotificationService>();
 ```
 
-When a single `INotifier` is requested, ASP.NET Core injects the last registered implementation, which is currently `SmsNotifier`. To use email notifications instead, register only `EmailNotifier`:
-
-```csharp
-builder.Services.AddSingleton<INotifier, EmailNotifier>();
-```
-
-No changes are required inside `NotificationService`.
+`NotificationService` receives both implementations as `IEnumerable<INotifier>`, then routes each request to the requested channel.
 
 ## API Endpoint
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| POST | `/api/notifications?message=Hello` | Sends a notification |
+| POST | `/api/notifications` | Sends an email or SMS notification |
 
 ### Example Request
 
 ```http
-POST /api/notifications?message=Hello
+POST /api/notifications
+Content-Type: application/json
+
+{
+  "channel": "Sms",
+  "message": "Hello"
+}
 ```
+
+Use `"Email"` or `"Sms"` as the channel. Both channel and message are required.
 
 ### Example Response
 
 ```json
 {
-  "message": "Notification sent successfully"
+  "message": "Notification sent successfully",
+  "channel": "Sms"
 }
 ```
 
 ### Expected Console Output
 
-With the current registration (`SmsNotifier`):
+For the SMS request above:
 
 ```text
 SMS: Hello
 ```
 
-With `EmailNotifier` registered as the only `INotifier` implementation:
+For an email request:
 
 ```text
 Email: Hello
@@ -190,7 +195,13 @@ dotnet run --project NotificationSystem.Api
 Send a POST request using Postman:
 
 ```http
-POST http://localhost:YOUR_PORT/api/notifications?message=Hello
+POST http://localhost:YOUR_PORT/api/notifications
+Content-Type: application/json
+
+{
+  "channel": "Email",
+  "message": "Hello"
+}
 ```
 
 Replace `YOUR_PORT` with the HTTP port shown in the application output.
